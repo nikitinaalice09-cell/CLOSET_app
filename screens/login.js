@@ -10,17 +10,17 @@ import {
   ScrollView,
 } from 'react-native';
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
-
 import { useThemeColors } from '../constants/ThemeContext';
+import { useUserStore } from '../store/useUserStore';
 
 import AppButton from '../components/ui/AppButton';
 import AppInput from '../components/ui/AppInput';
 
-const ACCOUNTS_KEY = '@closet_accounts';
-
 export default function LoginScreen({ onLogin }) {
   const { colors } = useThemeColors();
+
+  const register = useUserStore(state => state.register);
+  const login = useUserStore(state => state.login);
 
   const [isRegister, setIsRegister] = useState(false);
   const [name, setName] = useState('');
@@ -67,49 +67,21 @@ export default function LoginScreen({ onLogin }) {
     setLoading(true);
 
     try {
-      const rawAccounts = await AsyncStorage.getItem(ACCOUNTS_KEY);
-      const accounts = rawAccounts ? JSON.parse(rawAccounts) : [];
-
-      if (!Array.isArray(accounts)) {
-        throw new Error('Список аккаунтов повреждён.');
-      }
+      let result;
 
       if (isRegister) {
-        const existingAccount = accounts.find(
-          account => account.email === cleanEmail
-        );
-
-        if (existingAccount) {
-          Alert.alert(
-            'Аккаунт уже существует',
-            'Эта почта уже зарегистрирована. Перейди ко входу.'
-          );
-          return;
-        }
-
-        const newAccount = {
-          id: Date.now().toString(),
+        result = await register({
           name: name.trim(),
           email: cleanEmail,
           password,
-        };
+        });
 
-        const updatedAccounts = [...accounts, newAccount];
-
-        await AsyncStorage.setItem(
-          ACCOUNTS_KEY,
-          JSON.stringify(updatedAccounts)
-        );
-
-        const check = await AsyncStorage.getItem(ACCOUNTS_KEY);
-        const savedAccounts = check ? JSON.parse(check) : [];
-
-        const savedAccount = savedAccounts.find(
-          account => account.email === cleanEmail
-        );
-
-        if (!savedAccount) {
-          throw new Error('Аккаунт не найден после сохранения.');
+        if (!result.success) {
+          Alert.alert(
+            'Аккаунт уже существует',
+            result.message
+          );
+          return;
         }
 
         Alert.alert(
@@ -118,26 +90,22 @@ export default function LoginScreen({ onLogin }) {
           [
             {
               text: 'Продолжить',
-              onPress: () => onLogin(savedAccount),
+              onPress: () => onLogin(result.account),
             },
           ]
         );
       } else {
-        const account = accounts.find(
-          item =>
-            item.email === cleanEmail &&
-            item.password === password
-        );
+        result = await login(cleanEmail, password);
 
-        if (!account) {
+        if (!result.success) {
           Alert.alert(
             'Не удалось войти',
-            'Почта или пароль указаны неверно. Если у тебя ещё нет аккаунта, зарегистрируйся.'
+            result.message
           );
           return;
         }
 
-        onLogin(account);
+        onLogin(result.account);
       }
     } catch (error) {
       console.log('Ошибка авторизации:', error);

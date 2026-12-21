@@ -46,6 +46,8 @@ export default function CreateScreen({
     initialOutfit?.items || []
   );
 
+  const [isSaving, setIsSaving] = useState(false);
+
   useEffect(() => {
     setOutfitName(initialOutfit?.name || '');
     setSelectedStyle(initialOutfit?.style || '');
@@ -66,7 +68,7 @@ export default function CreateScreen({
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!outfitName.trim()) {
       Alert.alert('Название образа', 'Введи название образа.');
       return;
@@ -82,6 +84,8 @@ export default function CreateScreen({
       return;
     }
 
+    if (isSaving) return;
+
     const outfit = {
       id: initialOutfit?.id || Date.now().toString(),
       name: outfitName.trim(),
@@ -89,7 +93,20 @@ export default function CreateScreen({
       items: selectedItems
     };
 
-    onSaveOutfit(outfit);
+    try {
+      setIsSaving(true);
+
+      await onSaveOutfit(outfit);
+    } catch (error) {
+      console.log('Ошибка сохранения образа:', error);
+
+      Alert.alert(
+        'Ошибка',
+        'Не удалось сохранить образ. Попробуй ещё раз.'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const confirmDelete = (outfitId) => {
@@ -104,7 +121,18 @@ export default function CreateScreen({
         {
           text: 'Удалить',
           style: 'destructive',
-          onPress: () => onDeleteOutfit?.(outfitId)
+          onPress: async () => {
+            try {
+              await onDeleteOutfit?.(outfitId);
+            } catch (error) {
+              console.log('Ошибка удаления образа:', error);
+
+              Alert.alert(
+                'Ошибка',
+                'Не удалось удалить образ.'
+              );
+            }
+          }
         }
       ]
     );
@@ -231,11 +259,19 @@ export default function CreateScreen({
       </Text>
 
       <TouchableOpacity
-        style={styles.saveButton}
+        style={[
+          styles.saveButton,
+          isSaving && styles.disabledButton
+        ]}
         onPress={handleSave}
+        disabled={isSaving}
       >
         <Text style={styles.saveButtonText}>
-          {isEditing ? 'Сохранить изменения' : 'Создать образ'}
+          {isSaving
+            ? 'Сохранение...'
+            : isEditing
+              ? 'Сохранить изменения'
+              : 'Создать образ'}
         </Text>
       </TouchableOpacity>
 
@@ -476,6 +512,10 @@ const createStyles = (COLORS) => StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 25,
+  },
+
+  disabledButton: {
+    opacity: 0.6,
   },
 
   saveButtonText: {

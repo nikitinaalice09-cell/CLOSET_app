@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -9,7 +9,7 @@ import {
   ScrollView,
   Switch,
   Image,
-  Alert
+  Alert,
 } from 'react-native';
 
 import { COLORS as LIGHT_COLORS } from '../constants/colors';
@@ -25,7 +25,7 @@ export default function ProfileScreen({
   onSaveProfile,
   isDark = false,
   onToggleTheme,
-  colors
+  colors,
 }) {
   const C = colors || LIGHT_COLORS;
   const styles = createStyles(C);
@@ -34,6 +34,11 @@ export default function ProfileScreen({
   const [name, setName] = useState(userName);
   const [email, setEmail] = useState(userEmail);
   const [notifications, setNotifications] = useState(true);
+
+  useEffect(() => {
+    setName(userName);
+    setEmail(userEmail);
+  }, [userName, userEmail]);
 
   const favoriteItems = items.filter(item =>
     favorites.includes(item.id)
@@ -49,7 +54,7 @@ export default function ProfileScreen({
 
     onSaveProfile?.({
       name: name.trim(),
-      email: email.trim()
+      email: email.trim().toLowerCase(),
     });
 
     Alert.alert('Готово', 'Личные данные сохранены.');
@@ -79,6 +84,7 @@ export default function ProfileScreen({
       <TouchableOpacity onPress={goBack}>
         <Text style={styles.back}>← Назад</Text>
       </TouchableOpacity>
+
       <Text style={styles.sectionPageTitle}>{title}</Text>
     </>
   );
@@ -229,7 +235,7 @@ export default function ProfileScreen({
               onValueChange={setNotifications}
               trackColor={{
                 false: C.border,
-                true: C.primary
+                true: C.primary,
               }}
             />
           </View>
@@ -249,7 +255,7 @@ export default function ProfileScreen({
               onValueChange={onToggleTheme}
               trackColor={{
                 false: C.border,
-                true: C.primary
+                true: C.primary,
               }}
               thumbColor={C.white}
             />
@@ -257,7 +263,7 @@ export default function ProfileScreen({
 
           <Text style={styles.note}>
             Выбранная тема сохраняется автоматически и применяется
-            к приложению после подключения всех экранов.
+            ко всему приложению.
           </Text>
         </View>
       </ScrollView>
@@ -392,8 +398,8 @@ export default function ProfileScreen({
                 {
                   text: 'Выйти',
                   style: 'destructive',
-                  onPress: onLogout
-                }
+                  onPress: onLogout,
+                },
               ]
             );
           }}
@@ -413,27 +419,23 @@ function createStyles(COLORS) {
       flex: 1,
       backgroundColor: COLORS.background,
     },
-
     content: {
       paddingHorizontal: 22,
       paddingTop: 55,
       paddingBottom: 35,
     },
-
     logo: {
       fontSize: 15,
       letterSpacing: 4,
       color: COLORS.primary,
       marginBottom: 25,
     },
-
     title: {
       fontSize: 27,
       fontWeight: '600',
       color: COLORS.text,
       marginBottom: 25,
     },
-
     profileCard: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -442,7 +444,6 @@ function createStyles(COLORS) {
       borderRadius: 14,
       marginBottom: 28,
     },
-
     avatar: {
       width: 55,
       height: 55,
@@ -451,30 +452,25 @@ function createStyles(COLORS) {
       justifyContent: 'center',
       alignItems: 'center',
     },
-
     avatarText: {
       fontSize: 23,
       color: COLORS.primary,
       fontWeight: '600',
     },
-
     profileInfo: {
       marginLeft: 15,
       flex: 1,
     },
-
     profileName: {
       fontSize: 17,
       fontWeight: '600',
       color: COLORS.text,
     },
-
     profileEmail: {
       fontSize: 13,
       color: COLORS.textSecondary,
       marginTop: 5,
     },
-
     sectionTitle: {
       fontSize: 16,
       fontWeight: '600',
@@ -482,7 +478,6 @@ function createStyles(COLORS) {
       marginBottom: 12,
       marginTop: 10,
     },
-
     menuItem: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -491,7 +486,6 @@ function createStyles(COLORS) {
       padding: 15,
       marginBottom: 10,
     },
-
     menuIcon: {
       width: 40,
       height: 40,
@@ -500,47 +494,39 @@ function createStyles(COLORS) {
       justifyContent: 'center',
       alignItems: 'center',
     },
-
     menuIconText: {
       fontSize: 20,
       color: COLORS.primary,
     },
-
     menuTextContainer: {
       flex: 1,
       marginLeft: 13,
     },
-
     menuTitle: {
       fontSize: 14,
       fontWeight: '600',
       color: COLORS.text,
     },
-
     menuSubtitle: {
       fontSize: 12,
       color: COLORS.textSecondary,
       marginTop: 4,
     },
-
     arrow: {
       fontSize: 25,
       color: COLORS.textSecondary,
     },
-
     back: {
       color: COLORS.primary,
       fontSize: 15,
       marginBottom: 25,
     },
-
     sectionPageTitle: {
       fontSize: 25,
       fontWeight: '600',
       color: COLORS.text,
       marginBottom: 25,
     },
-
     label: {
       fontSize: 14,
       fontWeight: '600',
@@ -548,7 +534,6 @@ function createStyles(COLORS) {
       marginBottom: 9,
       marginTop: 18,
     },
-
     input: {
       backgroundColor: COLORS.white,
       borderWidth: 1,
@@ -558,7 +543,6 @@ function createStyles(COLORS) {
       fontSize: 14,
       color: COLORS.text,
     },
-
     primaryButton: {
       backgroundColor: COLORS.primary,
       padding: 16,
@@ -566,57 +550,48 @@ function createStyles(COLORS) {
       alignItems: 'center',
       marginTop: 25,
     },
-
     primaryButtonText: {
       color: '#FFFFFF',
       fontSize: 15,
       fontWeight: '600',
     },
-
     infoCard: {
       backgroundColor: COLORS.white,
       padding: 20,
       borderRadius: 14,
       alignItems: 'center',
     },
-
     infoNumber: {
       fontSize: 30,
       fontWeight: '600',
       color: COLORS.primary,
     },
-
     infoText: {
       fontSize: 13,
       color: COLORS.textSecondary,
       marginTop: 5,
     },
-
     description: {
       color: COLORS.textSecondary,
       fontSize: 14,
       lineHeight: 22,
       marginBottom: 18,
     },
-
     empty: {
       alignItems: 'center',
       paddingVertical: 45,
       paddingHorizontal: 15,
     },
-
     emptyIcon: {
       fontSize: 48,
       color: COLORS.primary,
     },
-
     emptyTitle: {
       fontSize: 18,
       fontWeight: '600',
       color: COLORS.text,
       marginTop: 15,
     },
-
     emptyText: {
       fontSize: 13,
       color: COLORS.textSecondary,
@@ -624,13 +599,11 @@ function createStyles(COLORS) {
       lineHeight: 20,
       marginTop: 8,
     },
-
     itemsGrid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       justifyContent: 'space-between',
     },
-
     itemCard: {
       width: '48%',
       backgroundColor: COLORS.white,
@@ -638,39 +611,32 @@ function createStyles(COLORS) {
       overflow: 'hidden',
       marginBottom: 14,
     },
-
     itemImage: {
       width: '100%',
       height: 155,
     },
-
     imagePlaceholder: {
       height: 155,
       backgroundColor: COLORS.secondary,
       justifyContent: 'center',
       alignItems: 'center',
     },
-
     placeholderText: {
       color: COLORS.textSecondary,
     },
-
     itemInfo: {
       padding: 10,
     },
-
     itemName: {
       fontSize: 13,
       fontWeight: '600',
       color: COLORS.text,
     },
-
     itemCategory: {
       fontSize: 12,
       color: COLORS.textSecondary,
       marginTop: 4,
     },
-
     settingItem: {
       backgroundColor: COLORS.white,
       borderRadius: 12,
@@ -680,39 +646,33 @@ function createStyles(COLORS) {
       alignItems: 'center',
       justifyContent: 'space-between',
     },
-
     settingTextContainer: {
       flex: 1,
       marginRight: 10,
     },
-
     note: {
       fontSize: 12,
       color: COLORS.textSecondary,
       lineHeight: 19,
       marginTop: 10,
     },
-
     helpCard: {
       backgroundColor: COLORS.white,
       borderRadius: 12,
       padding: 16,
       marginBottom: 12,
     },
-
     helpQuestion: {
       fontSize: 15,
       fontWeight: '600',
       color: COLORS.text,
       marginBottom: 8,
     },
-
     helpAnswer: {
       fontSize: 13,
       color: COLORS.textSecondary,
       lineHeight: 20,
     },
-
     logoutButton: {
       borderWidth: 1,
       borderColor: COLORS.error,
@@ -721,13 +681,11 @@ function createStyles(COLORS) {
       alignItems: 'center',
       marginTop: 28,
     },
-
     logoutText: {
       color: COLORS.error,
       fontSize: 14,
       fontWeight: '600',
     },
-
     version: {
       color: COLORS.textSecondary,
       fontSize: 11,

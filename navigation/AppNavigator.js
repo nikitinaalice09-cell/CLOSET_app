@@ -15,9 +15,9 @@ const Stack = createNativeStackNavigator();
 
 export default function AppNavigator({
   onLogin,
-  items,
-  outfits,
-  favorites,
+  items = [],
+  outfits = [],
+  favorites = [],
   userProfile,
   isDark,
   colors,
@@ -38,16 +38,16 @@ export default function AppNavigator({
   return (
     <Stack.Navigator
       initialRouteName="Login"
-      screenOptions={{
-        headerShown: false,
-      }}
+      screenOptions={{ headerShown: false }}
     >
-
       <Stack.Screen name="Login">
         {props => (
           <LoginScreen
             {...props}
-            onLogin={onLogin}
+            onLogin={(account) => {
+              onLogin(account);
+              props.navigation.replace('MainTabs');
+            }}
           />
         )}
       </Stack.Screen>
@@ -70,7 +70,12 @@ export default function AppNavigator({
             onToggleFavorite={onToggleFavorite}
             onSaveOutfit={onSaveOutfit}
             onDeleteOutfit={onDeleteOutfit}
-            onLogout={onLogout}
+            onLogout={() => {
+              onLogout();
+              props.navigation.replace('Login');
+            }}
+            setSelectedItem={setSelectedItem}
+            setSelectedOutfit={setSelectedOutfit}
           />
         )}
       </Stack.Screen>
@@ -93,7 +98,8 @@ export default function AppNavigator({
         {props => (
           <AddScreen
             {...props}
-            onSaveItem={onSaveItem}
+            onSave={onSaveItem}
+            initialItem={null}
           />
         )}
       </Stack.Screen>
@@ -102,8 +108,8 @@ export default function AppNavigator({
         {props => (
           <AddScreen
             {...props}
-            item={selectedItem}
-            onSaveItem={onUpdateItem}
+            onSave={onUpdateItem}
+            initialItem={selectedItem}
           />
         )}
       </Stack.Screen>
@@ -113,7 +119,21 @@ export default function AppNavigator({
           <CreateScreen
             {...props}
             items={items}
-            onSaveOutfit={onSaveOutfit}
+            outfits={outfits}
+            initialOutfit={null}
+            onSaveOutfit={async (outfit) => {
+              const result = await onSaveOutfit(outfit);
+
+              if (result) {
+                props.navigation.goBack();
+              }
+            }}
+            onEditOutfit={(outfit) => {
+              setSelectedOutfit(outfit);
+              props.navigation.navigate('EditOutfit');
+            }}
+            onDeleteOutfit={onDeleteOutfit}
+            onBack={() => props.navigation.goBack()}
           />
         )}
       </Stack.Screen>
@@ -123,8 +143,28 @@ export default function AppNavigator({
           <CreateScreen
             {...props}
             items={items}
-            outfit={selectedOutfit}
-            onSaveOutfit={onSaveOutfit}
+            outfits={outfits}
+            initialOutfit={selectedOutfit}
+            onSaveOutfit={async (outfit) => {
+              const result = await onSaveOutfit(outfit);
+
+              if (result) {
+                setSelectedOutfit(null);
+                props.navigation.goBack();
+              }
+            }}
+            onDeleteOutfit={async (outfitId) => {
+              const result = await onDeleteOutfit(outfitId);
+
+              if (result) {
+                setSelectedOutfit(null);
+                props.navigation.goBack();
+              }
+            }}
+            onBack={() => {
+              setSelectedOutfit(null);
+              props.navigation.goBack();
+            }}
           />
         )}
       </Stack.Screen>
@@ -147,7 +187,6 @@ export default function AppNavigator({
           title: 'UI-Kit',
         }}
       />
-
     </Stack.Navigator>
   );
 }

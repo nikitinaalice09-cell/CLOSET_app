@@ -1,13 +1,11 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ActivityIndicator,
 } from 'react-native';
-
-import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import {
   NavigationContainer,
@@ -23,166 +21,148 @@ import {
   darkColors,
 } from './constants/ThemeContext';
 
-const ITEMS_KEY = '@closet_items';
-const OUTFITS_KEY = '@closet_outfits';
-const FAVORITES_KEY = '@closet_favorites';
-const PROFILE_KEY = '@closet_profile';
-const THEME_KEY = '@closet_dark_theme';
+import { useUserStore } from './store/useUserStore';
+import { useWardrobeStore } from './store/useWardrobeStore';
 
 export default function App() {
-  const [items, setItems] = useState([]);
-  const [outfits, setOutfits] = useState([]);
-  const [favorites, setFavorites] = useState([]);
+  // Данные пользователя
+  const userProfile = useUserStore(state => state.userProfile);
+  const isDark = useUserStore(state => state.isDark);
+  const userHydrated = useUserStore(state => state.hasHydrated);
+  const toggleTheme = useUserStore(state => state.toggleTheme);
+  const updateProfile = useUserStore(state => state.updateProfile);
 
-  const [userProfile, setUserProfile] = useState({
-    name: 'Пользователь',
-    email: '',
-  });
+  // Данные гардероба
+  const items = useWardrobeStore(state => state.items);
+  const outfits = useWardrobeStore(state => state.outfits);
+  const favorites = useWardrobeStore(state => state.favorites);
 
+  const wardrobeHydrated = useWardrobeStore(
+    state => state.hasHydrated
+  );
+
+  const loadItems = useWardrobeStore(state => state.loadItems);
+  const addItem = useWardrobeStore(state => state.addItem);
+  const updateItem = useWardrobeStore(state => state.updateItem);
+  const deleteItem = useWardrobeStore(state => state.deleteItem);
+  const toggleFavorite = useWardrobeStore(
+    state => state.toggleFavorite
+  );
+  const saveOutfit = useWardrobeStore(state => state.saveOutfit);
+  const deleteOutfit = useWardrobeStore(
+    state => state.deleteOutfit
+  );
+
+  // Временные данные навигации
   const [selectedItem, setSelectedItem] = useState(null);
   const [selectedOutfit, setSelectedOutfit] = useState(null);
-
-  const [isDark, setIsDark] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
   const colors = isDark ? darkColors : lightColors;
 
+  // Загрузка данных
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        const savedItems = await AsyncStorage.getItem(ITEMS_KEY);
-        const savedOutfits = await AsyncStorage.getItem(OUTFITS_KEY);
-        const savedFavorites = await AsyncStorage.getItem(FAVORITES_KEY);
-        const savedProfile = await AsyncStorage.getItem(PROFILE_KEY);
-        const savedTheme = await AsyncStorage.getItem(THEME_KEY);
+    if (!userHydrated || !wardrobeHydrated) {
+      return;
+    }
 
-        if (savedItems !== null) setItems(JSON.parse(savedItems));
-        if (savedOutfits !== null) setOutfits(JSON.parse(savedOutfits));
-        if (savedFavorites !== null) setFavorites(JSON.parse(savedFavorites));
-        if (savedProfile !== null) setUserProfile(JSON.parse(savedProfile));
-        if (savedTheme !== null) setIsDark(JSON.parse(savedTheme));
+    const initializeApp = async () => {
+      try {
+        await loadItems();
       } catch (error) {
-        console.log('Ошибка загрузки данных:', error);
+        console.log('Ошибка загрузки гардероба:', error);
       } finally {
-        setIsLoaded(true);
+        setIsReady(true);
       }
     };
 
-    loadData();
-  }, []);
+    initializeApp();
+  }, [userHydrated, wardrobeHydrated, loadItems]);
 
-  useEffect(() => {
-    if (!isLoaded) return;
-
-    const saveData = async () => {
-      try {
-        await AsyncStorage.setItem(ITEMS_KEY, JSON.stringify(items));
-        await AsyncStorage.setItem(OUTFITS_KEY, JSON.stringify(outfits));
-        await AsyncStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
-        await AsyncStorage.setItem(PROFILE_KEY, JSON.stringify(userProfile));
-      } catch (error) {
-        console.log('Ошибка сохранения данных:', error);
-      }
-    };
-
-    saveData();
-  }, [items, outfits, favorites, userProfile, isLoaded]);
-
-  useEffect(() => {
-    if (!isLoaded) return;
-
-    AsyncStorage.setItem(THEME_KEY, JSON.stringify(isDark))
-      .catch(error => console.log('Ошибка сохранения темы:', error));
-  }, [isDark, isLoaded]);
-
+  // Вход пользователя
   const handleLogin = (account) => {
-    setUserProfile({
+    updateProfile({
       name: account.name,
       email: account.email,
     });
+
+    useUserStore.setState({
+      isAuthenticated: true,
+    });
   };
 
-  const handleToggleTheme = () => {
-    setIsDark(previous => !previous);
-  };
-
+  // Сохранение вещи
   const handleSaveItem = async (item) => {
     try {
-      const updatedItems = [...items, item];
-
-      await AsyncStorage.setItem(
-        ITEMS_KEY,
-        JSON.stringify(updatedItems)
-      );
-
-      setItems(updatedItems);
-      return true;
+      return await addItem(item);
     } catch (error) {
-      console.log('Ошибка сохранения вещи:', error);
+      console.log('Ошибка добавления вещи:', error);
       return false;
     }
   };
 
-  const handleUpdateItem = (updatedItem) => {
-    setItems(previousItems =>
-      previousItems.map(item =>
-        item.id === updatedItem.id ? updatedItem : item
-      )
-    );
-
-    setSelectedItem(updatedItem);
+  // Обновление вещи
+  const handleUpdateItem = async (updatedItem) => {
+    try {
+      const result = await updateItem(updatedItem);
+      setSelectedItem(updatedItem);
+      return result;
+    } catch (error) {
+      console.log('Ошибка изменения вещи:', error);
+      return false;
+    }
   };
 
-  const handleDeleteItem = (itemId) => {
-    setItems(previousItems =>
-      previousItems.filter(item => item.id !== itemId)
-    );
-
-    setFavorites(previousFavorites =>
-      previousFavorites.filter(id => id !== itemId)
-    );
-
-    setSelectedItem(null);
+  // Удаление вещи
+  const handleDeleteItem = async (itemId) => {
+    try {
+      await deleteItem(itemId);
+      setSelectedItem(null);
+      return true;
+    } catch (error) {
+      console.log('Ошибка удаления вещи:', error);
+      return false;
+    }
   };
 
+  // Избранное
   const handleToggleFavorite = (itemId) => {
-    setFavorites(previousFavorites => {
-      if (previousFavorites.includes(itemId)) {
-        return previousFavorites.filter(id => id !== itemId);
-      }
-
-      return [...previousFavorites, itemId];
-    });
+    toggleFavorite(itemId);
   };
 
+  // Сохранение профиля
   const handleSaveProfile = (profile) => {
-    setUserProfile(profile);
+    updateProfile(profile);
   };
 
-  const handleSaveOutfit = (outfit) => {
-    setOutfits(previousOutfits => {
-      const exists = previousOutfits.some(
-        item => item.id === outfit.id
-      );
-
-      if (exists) {
-        return previousOutfits.map(item =>
-          item.id === outfit.id ? outfit : item
-        );
-      }
-
-      return [...previousOutfits, outfit];
-    });
-
-    setSelectedOutfit(null);
+  // Сохранение образа
+  const handleSaveOutfit = async (outfit) => {
+    try {
+      const result = await saveOutfit(outfit);
+      return result;
+    } catch (error) {
+      console.log('Ошибка сохранения образа:', error);
+      return false;
+    }
   };
 
-  const handleDeleteOutfit = (outfitId) => {
-    setOutfits(previousOutfits =>
-      previousOutfits.filter(outfit => outfit.id !== outfitId)
-    );
+  // Удаление образа
+  const handleDeleteOutfit = async (outfitId) => {
+    try {
+      await deleteOutfit(outfitId);
+      return true;
+    } catch (error) {
+      console.log('Ошибка удаления образа:', error);
+      return false;
+    }
   };
 
+  // Выход из аккаунта
+  const handleLogout = () => {
+    useUserStore.getState().logout();
+  };
+
+  // Тема навигации
   const navigationTheme = {
     ...(isDark ? DarkTheme : DefaultTheme),
 
@@ -197,7 +177,8 @@ export default function App() {
     },
   };
 
-  if (!isLoaded) {
+  // Экран загрузки
+  if (!isReady) {
     return (
       <View
         style={[
@@ -205,7 +186,10 @@ export default function App() {
           { backgroundColor: colors.background },
         ]}
       >
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator
+          size="large"
+          color={colors.primary}
+        />
 
         <Text
           style={[
@@ -230,7 +214,7 @@ export default function App() {
           isDark={isDark}
           colors={colors}
           onLogin={handleLogin}
-          onToggleTheme={handleToggleTheme}
+          onToggleTheme={toggleTheme}
           onSaveProfile={handleSaveProfile}
           onSaveItem={handleSaveItem}
           onUpdateItem={handleUpdateItem}
@@ -238,6 +222,7 @@ export default function App() {
           onToggleFavorite={handleToggleFavorite}
           onSaveOutfit={handleSaveOutfit}
           onDeleteOutfit={handleDeleteOutfit}
+          onLogout={handleLogout}
           selectedItem={selectedItem}
           setSelectedItem={setSelectedItem}
           selectedOutfit={selectedOutfit}
