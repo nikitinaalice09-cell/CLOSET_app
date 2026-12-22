@@ -10,6 +10,7 @@ import WardrobeScreen from '../screens/garderob';
 import CreateScreen from '../screens/create';
 import ProfileScreen from '../screens/profile';
 import UIKitScreen from '../screens/UIKitScreen';
+import CatalogScreen from '../screens/catalog';
 
 const Tab = createBottomTabNavigator();
 
@@ -36,7 +37,6 @@ export default function MainTabs({
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
 
@@ -49,16 +49,13 @@ export default function MainTabs({
           borderTopWidth: 1,
           elevation: 6,
           shadowColor: '#000000',
-          shadowOffset: {
-            width: 0,
-            height: -2,
-          },
+          shadowOffset: { width: 0, height: -2 },
           shadowOpacity: 0.08,
           shadowRadius: 5,
         },
 
         tabBarLabelStyle: {
-          fontSize: 11,
+          fontSize: 10,
           fontWeight: '500',
         },
 
@@ -70,9 +67,9 @@ export default function MainTabs({
           } else if (route.name === 'Гардероб') {
             iconName = focused ? 'shirt' : 'shirt-outline';
           } else if (route.name === 'Образы') {
-            iconName = focused
-              ? 'color-palette'
-              : 'color-palette-outline';
+            iconName = focused ? 'color-palette' : 'color-palette-outline';
+          } else if (route.name === 'Каталог') {
+            iconName = focused ? 'storefront' : 'storefront-outline';
           } else if (route.name === 'Профиль') {
             iconName = focused ? 'person' : 'person-outline';
           } else {
@@ -80,47 +77,53 @@ export default function MainTabs({
           }
 
           return (
-            <Ionicons
-              name={iconName}
-              size={size}
-              color={color}
-            />
+            <Ionicons name={iconName} size={size} color={color} />
           );
         },
       })}
     >
-      {/* Главная */}
       <Tab.Screen name="Главная">
-        {({ navigation }) => (
-          <HomeScreen
-            items={items}
-            onOpenWardrobe={() => navigation.navigate('Гардероб')}
-            onAddItem={() => navigation.navigate('AddItem')}
-            onCreateOutfit={() => navigation.navigate('AddOutfit')}
-            onOpenItem={(item) => {
-              setSelectedItem(item);
-              navigation.navigate('ItemDetails');
-            }}
-          />
-        )}
+        {({ navigation }) => {
+          const rootNavigation = navigation.getParent();
+
+          return (
+            <HomeScreen
+              items={items}
+              onOpenWardrobe={() => navigation.navigate('Гардероб')}
+              onAddItem={() => rootNavigation?.navigate('AddItem')}
+              onCreateOutfit={() => rootNavigation?.navigate('AddOutfit')}
+              onOpenItem={(item) => {
+                setSelectedItem(item);
+                rootNavigation?.navigate('ItemDetails');
+              }}
+            />
+          );
+        }}
       </Tab.Screen>
 
-      {/* Гардероб */}
       <Tab.Screen name="Гардероб">
-        {({ navigation }) => (
-          <WardrobeScreen
-            items={items}
-            favorites={favorites}
-            onAddItem={() => navigation.navigate('AddItem')}
-            onOpenItem={(item) => {
-              setSelectedItem(item);
-              navigation.navigate('ItemDetails');
-            }}
-          />
-        )}
+        {({ navigation }) => {
+          const rootNavigation = navigation.getParent();
+
+          return (
+            <WardrobeScreen
+              items={items}
+              favorites={favorites}
+              onToggleFavorite={onToggleFavorite}
+              onEditItem={(item) => {
+                setSelectedItem(item);
+                rootNavigation?.navigate('EditItem');
+              }}
+              onAddItem={() => rootNavigation?.navigate('AddItem')}
+              onOpenItem={(item) => {
+                setSelectedItem(item);
+                rootNavigation?.navigate('ItemDetails');
+              }}
+            />
+          );
+        }}
       </Tab.Screen>
 
-      {/* Образы */}
       <Tab.Screen name="Образы">
         {({ navigation }) => (
           <CreateScreen
@@ -129,7 +132,7 @@ export default function MainTabs({
             onSaveOutfit={onSaveOutfit}
             onEditOutfit={(outfit) => {
               setSelectedOutfit(outfit);
-              navigation.navigate('EditOutfit');
+              navigation.getParent()?.navigate('EditOutfit');
             }}
             onDeleteOutfit={onDeleteOutfit}
             onBack={() => navigation.navigate('Главная')}
@@ -137,29 +140,43 @@ export default function MainTabs({
         )}
       </Tab.Screen>
 
-      {/* Профиль */}
-      <Tab.Screen name="Профиль">
+      <Tab.Screen name="Каталог">
         {({ navigation }) => (
-          <ProfileScreen
-            items={items}
-            favorites={favorites}
-            userName={userProfile.name}
-            userEmail={userProfile.email}
-            onSaveProfile={onSaveProfile}
-            onOpenItem={(item) => {
-              setSelectedItem(item);
-              navigation.navigate('ItemDetails');
+          <CatalogScreen
+            onOpenProduct={(product) => {
+              navigation.getParent()?.navigate('ProductDetails', {
+                product,
+              });
             }}
-            onOpenWardrobe={() => navigation.navigate('Гардероб')}
-            onLogout={onLogout}
-            isDark={isDark}
-            onToggleTheme={onToggleTheme}
-            colors={colors}
           />
         )}
       </Tab.Screen>
 
-      {/* UI-Kit */}
+      <Tab.Screen name="Профиль">
+        {({ navigation }) => {
+          const rootNavigation = navigation.getParent();
+
+          return (
+            <ProfileScreen
+              items={items}
+              favorites={favorites}
+              userName={userProfile.name}
+              userEmail={userProfile.email}
+              onSaveProfile={onSaveProfile}
+              onOpenItem={(item) => {
+                setSelectedItem(item);
+                rootNavigation?.navigate('ItemDetails');
+              }}
+              onOpenWardrobe={() => navigation.navigate('Гардероб')}
+              onLogout={onLogout}
+              isDark={isDark}
+              onToggleTheme={onToggleTheme}
+              colors={colors}
+            />
+          );
+        }}
+      </Tab.Screen>
+
       <Tab.Screen
         name="UI-Kit"
         component={UIKitScreen}

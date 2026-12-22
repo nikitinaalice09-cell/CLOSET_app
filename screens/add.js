@@ -8,7 +8,7 @@ import {
   StyleSheet,
   ScrollView,
   Image,
-  Alert
+  Alert,
 } from 'react-native';
 
 import * as ImagePicker from 'expo-image-picker';
@@ -18,9 +18,10 @@ const CATEGORIES = ['Верх', 'Низ', 'Обувь', 'Аксессуары'];
 const SEASONS = ['Весна', 'Лето', 'Осень', 'Зима', 'Все сезоны'];
 
 export default function AddScreen({
+  navigation,
   onBack,
   onSave,
-  initialItem = null
+  initialItem = null,
 }) {
   const { colors: COLORS } = useThemeColors();
   const styles = createStyles(COLORS);
@@ -32,6 +33,7 @@ export default function AddScreen({
   const [size, setSize] = useState('');
   const [description, setDescription] = useState('');
   const [image, setImage] = useState(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (initialItem) {
@@ -49,9 +51,18 @@ export default function AddScreen({
       setSeason('Все сезоны');
       setSize('');
       setDescription('');
+      setDescription('');
       setImage(null);
     }
   }, [initialItem]);
+
+  const goBack = () => {
+    if (onBack) {
+      onBack();
+    } else if (navigation?.canGoBack()) {
+      navigation.goBack();
+    }
+  };
 
   const chooseImage = async () => {
     try {
@@ -78,14 +89,11 @@ export default function AddScreen({
       }
     } catch (error) {
       console.log('Ошибка выбора фотографии:', error);
-      Alert.alert(
-        'Ошибка',
-        'Не удалось открыть галерею. Попробуй ещё раз.'
-      );
+      Alert.alert('Ошибка', 'Не удалось открыть галерею.');
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     if (!name.trim()) {
       Alert.alert('Ошибка', 'Введи название вещи.');
       return;
@@ -93,6 +101,11 @@ export default function AddScreen({
 
     if (!category) {
       Alert.alert('Ошибка', 'Выбери категорию вещи.');
+      return;
+    }
+
+    if (!onSave) {
+      Alert.alert('Ошибка', 'Функция сохранения не подключена.');
       return;
     }
 
@@ -107,7 +120,33 @@ export default function AddScreen({
       image,
     };
 
-    onSave(item);
+    try {
+      setSaving(true);
+
+      const result = await onSave(item);
+
+      if (result !== false) {
+        Alert.alert(
+          'Готово!',
+          initialItem
+            ? 'Изменения сохранены.'
+            : 'Вещь добавлена в гардероб.',
+          [
+            {
+              text: 'ОК',
+              onPress: goBack,
+            },
+          ]
+        );
+      } else {
+        Alert.alert('Ошибка', 'Не удалось сохранить вещь.');
+      }
+    } catch (error) {
+      console.log('Ошибка сохранения:', error);
+      Alert.alert('Ошибка', 'Не удалось сохранить вещь.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   const renderOption = (value, selected, onPress) => (
@@ -115,14 +154,14 @@ export default function AddScreen({
       key={value}
       style={[
         styles.option,
-        selected === value && styles.optionActive
+        selected === value && styles.optionActive,
       ]}
       onPress={() => onPress(value)}
     >
       <Text
         style={[
           styles.optionText,
-          selected === value && styles.optionTextActive
+          selected === value && styles.optionTextActive,
         ]}
       >
         {value}
@@ -137,7 +176,7 @@ export default function AddScreen({
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
     >
-      <TouchableOpacity onPress={onBack}>
+      <TouchableOpacity onPress={goBack}>
         <Text style={styles.back}>← Назад</Text>
       </TouchableOpacity>
 
@@ -242,11 +281,19 @@ export default function AddScreen({
       />
 
       <TouchableOpacity
-        style={styles.saveButton}
+        style={[
+          styles.saveButton,
+          saving && { opacity: 0.6 },
+        ]}
         onPress={handleSave}
+        disabled={saving}
       >
         <Text style={styles.saveButtonText}>
-          {initialItem ? 'Сохранить изменения' : 'Добавить вещь'}
+          {saving
+            ? 'Сохранение...'
+            : initialItem
+              ? 'Сохранить изменения'
+              : 'Добавить вещь'}
         </Text>
       </TouchableOpacity>
 
@@ -260,38 +307,32 @@ const createStyles = (COLORS) => StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-
   content: {
     paddingHorizontal: 22,
     paddingTop: 55,
   },
-
   back: {
     fontSize: 15,
     color: COLORS.primary,
     marginBottom: 25,
   },
-
   logo: {
     fontSize: 15,
     letterSpacing: 4,
     color: COLORS.primary,
     marginBottom: 20,
   },
-
   title: {
     fontSize: 26,
     fontWeight: '600',
     color: COLORS.text,
   },
-
   subtitle: {
     fontSize: 14,
     color: COLORS.textSecondary,
     marginTop: 7,
     marginBottom: 25,
   },
-
   imagePicker: {
     height: 230,
     backgroundColor: COLORS.secondary,
@@ -301,34 +342,28 @@ const createStyles = (COLORS) => StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 15,
   },
-
   previewImage: {
     width: '100%',
     height: '100%',
   },
-
   plus: {
     fontSize: 38,
     color: COLORS.primary,
   },
-
   imageText: {
     fontSize: 14,
     color: COLORS.primary,
     marginTop: 5,
   },
-
   removeImageButton: {
     alignSelf: 'flex-end',
     marginBottom: 10,
     padding: 5,
   },
-
   removeImageText: {
     color: COLORS.error,
     fontSize: 13,
   },
-
   label: {
     fontSize: 14,
     fontWeight: '600',
@@ -336,7 +371,6 @@ const createStyles = (COLORS) => StyleSheet.create({
     marginBottom: 9,
     marginTop: 17,
   },
-
   input: {
     backgroundColor: COLORS.white,
     borderWidth: 1,
@@ -347,13 +381,11 @@ const createStyles = (COLORS) => StyleSheet.create({
     fontSize: 14,
     color: COLORS.text,
   },
-
   options: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 8,
   },
-
   option: {
     backgroundColor: COLORS.white,
     borderWidth: 1,
@@ -362,27 +394,22 @@ const createStyles = (COLORS) => StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-
   optionActive: {
     backgroundColor: COLORS.primary,
     borderColor: COLORS.primary,
   },
-
   optionText: {
     fontSize: 13,
     color: COLORS.text,
   },
-
   optionTextActive: {
     color: '#FFFFFF',
     fontWeight: '600',
   },
-
   descriptionInput: {
     minHeight: 110,
     paddingTop: 14,
   },
-
   saveButton: {
     backgroundColor: COLORS.primary,
     paddingVertical: 16,
@@ -390,13 +417,11 @@ const createStyles = (COLORS) => StyleSheet.create({
     alignItems: 'center',
     marginTop: 28,
   },
-
   saveButtonText: {
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: '600',
   },
-
   bottomSpace: {
     height: 35,
   },
